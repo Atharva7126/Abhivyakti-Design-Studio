@@ -68,7 +68,6 @@ html.lenis, html.lenis body {
   pointer-events: none;
 }
 
-
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);

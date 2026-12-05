@@ -1,139 +1,156 @@
-'use client';
+"use client";
 
-import { SubmitEvent, useState } from 'react';
-import { ArrowRight, Check, MoveLeft } from 'lucide-react';
-import Link from 'next/link';
+import { Eye, EyeOff, Loader2, Lock, Mail, MoveRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { authClient } from '@/lib/auth-client';
 
-export default function RegisterPage() {
-	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [error, setError] = useState('');
+const GENERIC_LOGIN_ERROR =
+  "Unable to sign in with those credentials. Please try again.";
 
-	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setError('');
-		setIsSubmitting(true);
+export default function LoginPage() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
 
-		const formData = new FormData(event.currentTarget);
-		const name = String(formData.get('name') ?? '').trim();
-		const email = String(formData.get('email') ?? '').trim();
-		const password = String(formData.get('password') ?? '');
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
 
-		const result = await authClient.signUp.email({
-			name,
-			email,
-			password,
-		});
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
 
-		if (result.error) {
-			setError(result.error.message ?? 'Unable to create your account. Please try again.');
-			setIsSubmitting(false);
-			return;
-		}
+    try {
+      const result = await authClient.signIn.email({
+        email,
+        password,
+      });
 
-		window.location.href = '/admin';
-	}
+      if (result?.error) {
+        setError(result.error.message ?? GENERIC_LOGIN_ERROR);
+        return;
+      }
 
-	return (
-		<main className="flex min-h-screen bg-brand-primary/70 text-brand-secondary">
-			<section className="flex w-full items-center justify-center px-5 py-10 sm:px-10">
-				<div className="w-full max-w-md">
-					<Link
-						href="/"
-						className="mb-14 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-brand-secondary/55 transition-colors hover:text-brand-secondary lg:hidden"
-					>
-						<MoveLeft className="h-4 w-4" strokeWidth={1.5} />
-						BACK TO PORTFOLIO
-					</Link>
+      router.push("/studio");
+    } catch {
+      setError(GENERIC_LOGIN_ERROR);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
-					<div className="mb-10">
-						<span className="mb-4 block text-xs font-semibold tracking-[0.25em] text-brand-hover">
-							CREATE ACCOUNT
-						</span>
-						<h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-							Welcome to the studio.
-						</h2>
-						<p className="mt-4 text-sm leading-6 text-brand-secondary/65">
-							Set up your account to begin shaping your workspace.
-						</p>
-					</div>
+  return (
+    <main className="relative flex min-h-screen items-center justify-center bg-brand-primary/70 px-4 py-12 text-brand-secondary selection:bg-brand-secondary selection:text-brand-primary">
+      <section className="w-full max-w-md rounded-2xl border border-brand-secondary/10 bg-brand-primary/40 p-8 shadow-2xl backdrop-blur-xl sm:p-10">
+        <div className="mb-8 text-center sm:text-left">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-brand-hover">
+            ADMIN LOGIN
+          </div>
+          <h1 className="mt-4 font-serif text-3xl font-normal tracking-tight sm:text-4xl">
+            Welcome back
+          </h1>
+          <p className="mt-2 text-sm text-brand-secondary/60">
+            Sign in to access your administrative workspace
+          </p>
+        </div>
 
-					<form onSubmit={handleSubmit} className="space-y-6">
-						<div>
-							<label htmlFor="name" className="mb-2 block text-xs font-semibold tracking-[0.16em]">
-								FULL NAME
-							</label>
-							<input
-								id="name"
-								name="name"
-								type="text"
-								autoComplete="name"
-								required
-								placeholder="Your name"
-								className="h-12 w-full border-b border-brand-secondary/25 bg-transparent px-0 text-base outline-none transition-colors placeholder:text-brand-secondary/35 focus:border-brand-hover"
-							/>
-						</div>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="email"
+                className="text-xs font-semibold tracking-[0.14em] text-brand-secondary/80 uppercase"
+              >
+                Email Address
+              </label>
+            </div>
 
-						<div>
-							<label htmlFor="email" className="mb-2 block text-xs font-semibold tracking-[0.16em]">
-								EMAIL ADDRESS
-							</label>
-							<input
-								id="email"
-								name="email"
-								type="email"
-								autoComplete="email"
-								required
-								placeholder="you@example.com"
-								className="h-12 w-full border-b border-brand-secondary/25 bg-transparent px-0 text-base outline-none transition-colors placeholder:text-brand-secondary/35 focus:border-brand-hover"
-							/>
-						</div>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-secondary/40 transition-colors peer-focus:text-brand-hover" />
+              <Input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                placeholder="admin@example.com"
+                className="peer h-11 border-brand-secondary/20 bg-brand-primary/20 pl-10 text-sm text-brand-secondary placeholder:text-brand-secondary/35 focus-visible:border-brand-hover focus-visible:ring-1 focus-visible:ring-brand-hover"
+              />
+            </div>
+          </div>
 
-						<div>
-							<label htmlFor="password" className="mb-2 block text-xs font-semibold tracking-[0.16em]">
-								PASSWORD
-							</label>
-							<input
-								id="password"
-								name="password"
-								type="password"
-								autoComplete="new-password"
-								minLength={8}
-								required
-								placeholder="At least 8 characters"
-								className="h-12 w-full border-b border-brand-secondary/25 bg-transparent px-0 text-base outline-none transition-colors placeholder:text-brand-secondary/35 focus:border-brand-hover"
-							/>
-						</div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="password"
+                className="text-xs font-semibold tracking-[0.14em] text-brand-secondary/80 uppercase"
+              >
+                Password
+              </label>
+            </div>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-secondary/40 transition-colors peer-focus:text-brand-hover" />
+              <Input
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                name="password"
+                required
+                minLength={8}
+                placeholder="••••••••••••"
+                className="peer h-11 border-brand-secondary/20 bg-brand-primary/20 pl-10 pr-10 text-sm text-brand-secondary placeholder:text-brand-secondary/35 focus-visible:border-brand-hover focus-visible:ring-1 focus-visible:ring-brand-hover"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 rounded p-1 text-brand-secondary/40 transition-colors hover:text-brand-secondary focus:outline-none focus-visible:ring-1 focus-visible:ring-brand-hover"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
 
-						{error && (
-							<p role="alert" className="border-l-2 border-red-700 bg-red-700/5 px-3 py-2 text-sm text-red-800">
-								{error}
-							</p>
-						)}
+          {error && (
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-400"
+            >
+              <span className="h-1.5 w-1.5 mb-0.5 shrink-0 rounded-full bg-red-400" />
+              <span>{error}</span>
+            </div>
+          )}
 
-						<button
-							type="submit"
-							disabled={isSubmitting}
-							className="group inline-flex h-12 w-full items-center justify-center gap-3 bg-brand-secondary px-6 text-xs font-semibold tracking-[0.2em] text-brand-primary transition-colors hover:bg-brand-secondary/90 disabled:cursor-wait disabled:opacity-60"
-						>
-							{isSubmitting ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
-							{isSubmitting ? (
-								<Check className="h-4 w-4" strokeWidth={1.5} />
-							) : (
-								<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.5} />
-							)}
-						</button>
-					</form>
-
-					{/* <p className="mt-8 text-center text-sm text-brand-secondary/60">
-						Already have an account?{' '}
-						<Link href="/admin/login" className="font-semibold text-brand-hover transition-colors hover:text-brand-secondary">
-							Sign in
-						</Link>
-					</p> */}
-				</div>
-			</section>
-		</main>
-	);
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="group mt-2 h-11 w-full gap-2 rounded-lg bg-brand-secondary text-xs font-semibold tracking-[0.2em] text-brand-primary transition-all duration-200 hover:bg-brand-secondary/90 hover:shadow-lg hover:shadow-brand-secondary/10 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? (
+              <>
+                <span>SIGNING IN...</span>
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </>
+            ) : (
+              <>
+                <span>SIGN IN</span>
+                <MoveRight
+                  className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  strokeWidth={1.75}
+                />
+              </>
+            )}
+          </Button>
+        </form>
+      </section>
+    </main>
+  );
 }

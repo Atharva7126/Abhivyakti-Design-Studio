@@ -8,7 +8,7 @@ const Footer = () => {
         <div className="flex flex-col gap-10 border-t border-brand-primary/40 pt-10 md:flex-row md:items-end md:justify-between">
           <div className="space-y-4 text-brand-text">
             <h2 className="text-4xl font-medium tracking-tight">
-              Ar. Aboli Neeta Milind Raut
+              Ar. Aboli Raut
             </h2>
 
             <p className="max-w-sm text-sm leading-6">
@@ -64,7 +64,6 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Bottom */}
         <div className="mt-10 flex flex-col gap-2 border-t border-brand-primary/40 pt-6 text-xs text-white sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} Ar. Aboli Raut. All rights reserved.</p>
 

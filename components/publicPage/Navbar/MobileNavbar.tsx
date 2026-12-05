@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import HamburgerMenu from "./HamburgerMenu";
-import { cn } from "cn";
+import { cn } from 'cn';
+import Link from 'next/link';
+import { useState } from 'react';
+
+import HamburgerMenu from './HamburgerMenu';
 
 const menuItems = [
   {
@@ -39,7 +40,7 @@ const MobileNavbar = () => {
           onClick={closeMenu}
           className="text-lg font-semibold tracking-tight text-brand-secondary"
         >
-          Ar. Aboli Neeta Milind Raut
+          Ar. Aboli Raut
         </Link>
 
         <HamburgerMenu isOpen={isOpen} setIsOpen={setIsOpen} />

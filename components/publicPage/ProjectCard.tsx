@@ -1,9 +1,10 @@
-import Link from "next/link";
+import Image from 'next/image';
+import Link from 'next/link';
 
 interface ProjectCardProps {
   title: string;
   image: string;
-  link?: string;
+  link: string;
   className?: string;
 }
 
@@ -14,11 +15,13 @@ const ProjectCard = ({
   className = "",
 }: ProjectCardProps) => {
   return (
-    <Link href={link ?? ""} className={`group ${className}`}>
+    <Link href={link} className={`group ${className}`}>
       <div className="relative aspect-5/4 overflow-hidden">
-        <img
+        <Image
           src={image}
           alt={title}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
         />
 

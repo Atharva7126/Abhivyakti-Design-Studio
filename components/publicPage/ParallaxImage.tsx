@@ -68,7 +68,7 @@ export function ParallaxImageZoomOut({ src, alt, zoomOffset = 150, className }: 
           alt={alt}
           fill
           priority
-          sizes="(max-width: 1200px) 100vw, 1200px"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
         />
       </motion.div>
     </div>

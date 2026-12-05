@@ -28,6 +28,16 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) => {
     baseURL: process.env.SITE_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: authComponent.adapter(ctx),
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: 5 * 60,
+      },
+      expiresIn: 1209600,
+    },
+    trustedOrigins: [
+      "http://localhost:3000",
+    ],
     emailAndPassword: {
       enabled: true,
     },

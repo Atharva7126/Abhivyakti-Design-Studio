@@ -9,6 +9,7 @@ const About = () => {
             src="/architect.jpg"
             alt="Architect"
             fill
+            sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover"
           />
         </div>

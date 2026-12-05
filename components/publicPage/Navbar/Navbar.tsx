@@ -1,5 +1,5 @@
-import MobileNavbar from "./MobileNavbar";
-import BaseNavbar from "./BaseNavbar";
+import BaseNavbar from './BaseNavbar';
+import MobileNavbar from './MobileNavbar';
 
 const Navbar = () => {
   return (
