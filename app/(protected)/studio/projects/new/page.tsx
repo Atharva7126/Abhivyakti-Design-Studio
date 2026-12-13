@@ -276,7 +276,7 @@ const AddProjectPage = () => {
         year: draft.year,
         description: draft.description,
         status,
-        showOnHome: replaceProjectId && status === "published" ? true : false,
+        showOnHome: replaceProjectId && status === "published" ? true : canShowOnHome,
         coverImage: coverImageId,
         images: imageIds,
         aboutProjectLayout: draft.aboutProjectLayout,
