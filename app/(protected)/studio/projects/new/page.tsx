@@ -4,11 +4,9 @@ import { useMutation } from "convex/react";
 import {
   ArrowLeft,
   Columns3,
-  FileText,
-  Folder,
+  House,
   Plus,
   Rows3,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -24,9 +22,15 @@ import { useProjectCreate } from "@/components/projects/hooks/use-project-create
 import { ProjectStatus } from "@/components/projects/projects.types";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import NavigationGuard from "@/lib/navigation-guard";
 import { useConfirm } from "@/modals/confirm-model";
+import { useCanShowOnHome } from "@/components/projects/api/use-can-show-on-home";
+import ReplaceProjectDialog from "@/components/projects/dialogs/replace-project-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useGetProjects } from "@/components/projects/api/use-get-project";
+import { useUpdateProject } from "@/components/projects/api/use-update-project";
 
 export const MAX_IMAGES = 6;
 export const MAX_FILE_SIZE = 1024 * 1024;
@@ -55,12 +59,26 @@ const AddProjectPage = () => {
 
   const generateUploadUrl = useMutation(api.projects.generateUploadUrl);
 
+  const { data: canShowOnHome, isLoading: canShowOnHomeLoading } =
+    useCanShowOnHome({
+      takeProjects: 6,
+    });
+
+  const { data: onHomeProjects, loadingStatus: loadingProject } =
+    useGetProjects({ showOnHome: true, status: "published" });
+
+  const { mutate: updateProject } = useUpdateProject();
+
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState(0);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const [showOnHome, setShowOnHome] = useState(false);
+  const [replaceProjectId, setReplaceProjectId] =
+    useState<Id<"projects"> | null>(null);
+  const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
 
   const [UnsaveComfirmDialog, confirmUnsave] = useConfirm(
     "Discard Unsaved Changes?",
@@ -242,6 +260,15 @@ const AddProjectPage = () => {
 
       setProgress(80);
 
+      if (replaceProjectId && status === "published") {
+        await updateProject({
+          id: replaceProjectId,
+          updateOptions: {
+            showOnHome: false,
+          },
+        });
+      }
+
       await createProject({
         title: draft.title,
         category: draft.category,
@@ -249,6 +276,7 @@ const AddProjectPage = () => {
         year: draft.year,
         description: draft.description,
         status,
+        showOnHome: replaceProjectId && status === "published" ? true : false,
         coverImage: coverImageId,
         images: imageIds,
         aboutProjectLayout: draft.aboutProjectLayout,
@@ -297,6 +325,18 @@ const AddProjectPage = () => {
         error={projectError!}
         mode="create"
       />
+      <ReplaceProjectDialog
+        openDialog={isReplaceDialogOpen}
+        onOpenChange={setIsReplaceDialogOpen}
+        projects={onHomeProjects}
+        loadingProjects={loadingProject === "LoadingFirstPage"}
+        onReplace={(id) => {
+          setReplaceProjectId(id);
+          setShowOnHome(id !== null);
+          setIsDirty(true);
+          setIsReplaceDialogOpen(false);
+        }}
+      />
       <NavigationGuard showBlock={isDirty} />
       <UnsaveComfirmDialog />
       <div className="sticky top-0 z-40 hidden w-full border-b border-brand-secondary/10 bg-brand-primary/60 backdrop-blur-md md:block">
@@ -306,7 +346,7 @@ const AddProjectPage = () => {
               variant="ghost"
               size="sm"
               onClick={handleCancel}
-              disabled={creatingProject || isUploading}
+              disabled={creatingProject || isUploading || canShowOnHome}
               className="gap-2 text-brand-secondary/70 hover:text-brand-secondary"
             >
               <ArrowLeft className="size-4" />
@@ -315,6 +355,24 @@ const AddProjectPage = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {canShowOnHomeLoading ? (
+              <Skeleton className="size-9 rounded-xl" />
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => setIsReplaceDialogOpen(true)}
+                disabled={creatingProject || isUploading || canShowOnHome}
+                className={cn(
+                  "size-9 rounded-xl border p-0",
+                  showOnHome && replaceProjectId
+                    ? "border-emerald-600/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    : "border-brand-secondary/20 text-brand-secondary hover:bg-brand-secondary/5",
+                )}
+              >
+                <House className="size-4" />
+              </Button>
+            )}
+
             <Button
               variant="outline"
               onClick={() => handleCreateProject("draft")}
@@ -347,6 +405,25 @@ const AddProjectPage = () => {
         </Button>
 
         <div className="flex items-center gap-2">
+          {canShowOnHomeLoading ? (
+            <Skeleton className="size-8 rounded-xl" />
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsReplaceDialogOpen(true)}
+              disabled={creatingProject || isUploading || canShowOnHome}
+              className={cn(
+                "size-8 md:size-9 rounded-xl border p-0",
+                showOnHome && replaceProjectId
+                  ? "border-emerald-600/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  : "border-brand-secondary/20 text-brand-secondary hover:bg-brand-secondary/5",
+              )}
+            >
+              <House className="size-4" />
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"

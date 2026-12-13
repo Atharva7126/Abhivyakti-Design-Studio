@@ -188,6 +188,7 @@ export const useProjectEdit = (project: Project) => {
     draft,
     isDirty,
     deletedImageIds,
+    setIsDirty,
     updateField,
     handleCoverImageChange,
     addGalleryNewImages,

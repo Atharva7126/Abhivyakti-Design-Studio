@@ -7,6 +7,8 @@ import {
   Columns3,
   Globe,
   GlobeLock,
+  House,
+  HousePlus,
   MoreVertical,
   Plus,
   Rows3,
@@ -49,6 +51,10 @@ import { useConfirm } from "@/modals/confirm-model";
 import { useRemoveProject } from "@/components/projects/api/use-remove-project";
 import NavigationGuard from "@/lib/navigation-guard";
 import ProjectNotFound from "@/components/projects/_components/ProjectNotFound";
+import { useCanShowOnHome } from "@/components/projects/api/use-can-show-on-home";
+import { useGetProjects } from "@/components/projects/api/use-get-project";
+import { Skeleton } from "@/components/ui/skeleton";
+import ReplaceProjectDialog from "@/components/projects/dialogs/replace-project-dialog";
 
 const EditProjectPage = () => {
   const { slug } = useParams();
@@ -73,6 +79,7 @@ const EditProjectForm = ({ project }: { project: Project }) => {
     draft,
     isDirty,
     deletedImageIds,
+    setIsDirty,
     updateField,
     handleCoverImageChange,
     addGalleryNewImages,
@@ -89,6 +96,10 @@ const EditProjectForm = ({ project }: { project: Project }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [showOnHome, setShowOnHome] = useState(false);
+  const [replaceProjectId, setReplaceProjectId] =
+    useState<Id<"projects"> | null>(null);
+  const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
 
   const {
     mutate: updateProject,
@@ -96,6 +107,14 @@ const EditProjectForm = ({ project }: { project: Project }) => {
     isPending: updatingProject,
     isError: isUpdateError,
   } = useUpdateProject();
+
+  const { data: canShowOnHome, isLoading: canShowOnHomeLoading } =
+    useCanShowOnHome({
+      takeProjects: 6,
+    });
+
+  const { data: onHomeProjects, loadingStatus: loadingProject } =
+    useGetProjects({ showOnHome: true, status: "published" });
 
   const { mutate: deleteProject } = useRemoveProject();
 
@@ -110,6 +129,11 @@ const EditProjectForm = ({ project }: { project: Project }) => {
   const [UnsaveComfirmDialog, confirmUnsave] = useConfirm(
     "Discard Unsaved Changes?",
     "You have unsaved changes. Are you sure you want to leave without saving?",
+  );
+
+  const [RemoveFromHomeDialog, confirmRemoveFromHome] = useConfirm(
+    "Remove from Home Page?",
+    "Are you sure you want to remove this project from the home page?",
   );
 
   const isPublished = project.status === "published";
@@ -279,6 +303,7 @@ const EditProjectForm = ({ project }: { project: Project }) => {
         id: project._id,
         updateOptions: {
           status,
+          showOnHome: status === "unpublished" && false,
         },
       },
       {
@@ -304,6 +329,51 @@ const EditProjectForm = ({ project }: { project: Project }) => {
         },
       },
     );
+  };
+
+  const handleHomeFeature = async (showOnHome: boolean) => {
+    if (showOnHome && !isPublished) return;
+    await updateProject(
+      {
+        id: project._id,
+        updateOptions: { showOnHome },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            showOnHome
+              ? "Project featured on home page"
+              : "Project removed from home page",
+            {
+              duration: DEFAULT_DURATION,
+              position: DEFAULT_POSITION,
+            },
+          );
+        },
+        onError: () => {
+          toast.error("Failed to update home page feature", {
+            duration: DEFAULT_DURATION,
+            position: DEFAULT_POSITION,
+          });
+        },
+      },
+    );
+  };
+
+  const handleToggleHomeFeature = async () => {
+    if (project.showOnHome) {
+      const ok = await confirmRemoveFromHome();
+      if (!ok) return;
+      handleHomeFeature(false);
+      return;
+    }
+
+    if (canShowOnHome) {
+      handleHomeFeature(true);
+      return;
+    }
+
+    setIsReplaceDialogOpen(true);
   };
 
   const handleSave = async () => {
@@ -337,6 +407,15 @@ const EditProjectForm = ({ project }: { project: Project }) => {
 
       setProgress(50);
 
+      if (replaceProjectId && project.status === "published") {
+        await updateProject({
+          id: replaceProjectId,
+          updateOptions: {
+            showOnHome: false,
+          },
+        });
+      }
+
       await updateProject({
         id: project._id,
         updateOptions: {
@@ -345,6 +424,7 @@ const EditProjectForm = ({ project }: { project: Project }) => {
           location: draft.location,
           year: draft.year,
           description: draft.description,
+          showOnHome: replaceProjectId ? true : project.showOnHome,
           slug:
             project.title !== draft.title
               ? createSlug(draft.title)
@@ -401,9 +481,24 @@ const EditProjectForm = ({ project }: { project: Project }) => {
         error={updateError!}
         mode="edit"
       />
+      <ReplaceProjectDialog
+        openDialog={isReplaceDialogOpen}
+        onOpenChange={setIsReplaceDialogOpen}
+        projects={onHomeProjects}
+        loadingProjects={loadingProject === "LoadingFirstPage"}
+        onReplace={(id) => {
+          setReplaceProjectId(id);
+          setShowOnHome(id !== null);
+          setIsDirty(true);
+          setIsReplaceDialogOpen(false);
+        }}
+      />
       <NavigationGuard showBlock={isDirty} />
+
       <DeleteComfirmDialog />
       <UnsaveComfirmDialog />
+      <RemoveFromHomeDialog />
+
       <div className="sticky top-0 z-40 hidden w-full border-b border-brand-secondary/10 bg-brand-primary/60 backdrop-blur-md md:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3 md:px-12">
           <div className="flex items-center gap-3">
@@ -424,12 +519,18 @@ const EditProjectForm = ({ project }: { project: Project }) => {
                 isPublished
                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                   : isDraft
-                  ? "bg-amber-50 text-amber-700 border border-amber-200"
-                  : "bg-slate-50 text-slate-700 border border-slate-200"
+                    ? "bg-amber-50 text-amber-700 border border-amber-200"
+                    : "bg-slate-50 text-slate-700 border border-slate-200",
               )}
             >
               {isPublished ? "Live" : isDraft ? "Draft" : "Unpublished"}
             </span>
+
+            {project.showOnHome && (
+              <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-medium tracking-wide text-violet-700">
+                Featured on home page
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -444,6 +545,39 @@ const EditProjectForm = ({ project }: { project: Project }) => {
             </Button>
 
             <div className="h-4 w-px bg-brand-secondary/15 mx-1" />
+
+            {canShowOnHomeLoading ? (
+              <Skeleton className="size-8 rounded-xl" />
+            ) : (
+              <Button
+                variant="outline"
+                onClick={handleToggleHomeFeature}
+                disabled={updatingProject || isUploading || !isPublished}
+                className={cn(
+                  "relative size-9 rounded-xl border-brand-secondary/20 p-0 text-brand-secondary hover:bg-brand-secondary/5",
+                  replaceProjectId &&
+                    "border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20",
+                )}
+                title={
+                  project.showOnHome
+                    ? "Remove from home page"
+                    : canShowOnHome
+                      ? "Feature on home page"
+                      : "Replace a featured project"
+                }
+              >
+                {project.showOnHome ? (
+                  <>
+                    <House className="size-4" />
+                    <span className="absolute left-1/2 top-1/2 h-5 w-[1.2px] -translate-x-1/2 -translate-y-1/2 rotate-45 bg-current" />
+                  </>
+                ) : canShowOnHome ? (
+                  <HousePlus className="size-4" />
+                ) : (
+                  <House className="size-4" />
+                )}
+              </Button>
+            )}
 
             <Button
               variant="outline"
@@ -485,6 +619,44 @@ const EditProjectForm = ({ project }: { project: Project }) => {
         </Button>
 
         <div className="flex items-center gap-2">
+          <Button
+            onClick={() => handleSave()}
+            disabled={!isDirty || updatingProject || isUploading}
+            className="bg-brand-secondary px-6 text-white"
+          >
+            Save Changes
+          </Button>
+
+          {canShowOnHomeLoading ? (
+            <Skeleton className="size-8 rounded-xl" />
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleToggleHomeFeature}
+              disabled={updatingProject || isUploading || !isPublished}
+              className="relative size-8 rounded-xl border-brand-secondary/20 p-0"
+              title={
+                project.showOnHome
+                  ? "Remove from home page"
+                  : canShowOnHome
+                    ? "Feature on home page"
+                    : "Replace a featured project"
+              }
+            >
+              {project.showOnHome ? (
+                <>
+                  <House className="size-4" />
+                  <span className="absolute left-1/2 top-1/2 h-5 w-[1.2px] -translate-x-1/2 -translate-y-1/2 rotate-45 bg-current" />
+                </>
+              ) : canShowOnHome ? (
+                <HousePlus className="size-4" />
+              ) : (
+                <House className="size-4" />
+              )}
+            </Button>
+          )}
+
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -528,15 +700,6 @@ const EditProjectForm = ({ project }: { project: Project }) => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {/* Primary save button takes prominent touch target */}
-          <Button
-            onClick={() => handleSave()}
-            disabled={!isDirty || updatingProject || isUploading}
-            className="bg-brand-secondary px-6 text-white"
-          >
-            Save Changes
-          </Button>
         </div>
       </div>
 

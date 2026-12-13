@@ -14,9 +14,9 @@ const ProjectPage = () => {
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const [onHome, setOnHome] = useState(false);
 
-  const { data: projects, isLoading: loadingProjects } = useGetProjects({
+  const { data: projects, loadingStatus: loadingProjects, loadMore } = useGetProjects({
     status: filter === "all" || filter === "onHome" ? undefined : filter,
-    showOnHome: onHome ? true : undefined
+    showOnHome: onHome ? true : undefined,
   });
 
   const { data: hasProjects, isLoading: checkingProjects } = useHasProjects()
@@ -55,6 +55,7 @@ const ProjectPage = () => {
         <ProjectSection
           filteredProjects={filteredProjects}
           isLoading={loadingProjects}
+          loadMore={loadMore}
           hasProjects={hasProjects}
           isCheckingProjects={checkingProjects}
         />

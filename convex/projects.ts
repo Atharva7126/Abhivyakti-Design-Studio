@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { requireAdmin } from "./lib/auth";
+import { paginationOptsValidator } from "convex/server";
 
 const projectStatus = v.union(
   v.literal("published"),
@@ -42,6 +43,7 @@ export const getProjects = query({
   args: {
     status: v.optional(projectStatus),
     showOnHome: v.optional(v.boolean()),
+    paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
     const baseQuery = ctx.db.query("projects");
@@ -53,29 +55,32 @@ export const getProjects = query({
           q.eq("showOnHome", args.showOnHome).eq("status", "published"),
         )
         .order("desc")
-        .collect();
+        .paginate(args.paginationOpts);
     } else if (args.status !== undefined) {
       projects = await baseQuery
         .withIndex("by_status", (q) => q.eq("status", args.status))
         .order("desc")
-        .collect();
+        .paginate(args.paginationOpts);
     } else {
-      projects = await baseQuery.order("desc").collect();
+      projects = await baseQuery.order("desc").paginate(args.paginationOpts);
     }
 
-    return Promise.all(
-      projects.map(async (project) => ({
-        id: project._id,
-        title: project.title,
-        slug: project.slug,
-        category: project.category,
-        location: project.location,
-        showOnHome: project.showOnHome,
-        year: project.year,
-        coverImage: await ctx.storage.getUrl(project.coverImage),
-        status: project.status,
-      })),
-    );
+    return {
+      ...projects,
+      page: await Promise.all(
+        projects.page.map(async (project) => ({
+          id: project._id,
+          title: project.title,
+          slug: project.slug,
+          category: project.category,
+          location: project.location,
+          showOnHome: project.showOnHome,
+          year: project.year,
+          coverImage: await ctx.storage.getUrl(project.coverImage),
+          status: project.status,
+        })),
+      ),
+    };
   },
 });
 
@@ -91,9 +96,7 @@ export const getProjectNavigation = query({
     const next = await ctx.db
       .query("projects")
       .withIndex("by_status_and_createdAt", (q) =>
-        q
-          .eq("status", "published")
-          .lt("createdAt", currentProject.createdAt),
+        q.eq("status", "published").lt("createdAt", currentProject.createdAt),
       )
       .order("desc")
       .first();
@@ -101,9 +104,7 @@ export const getProjectNavigation = query({
     const previous = await ctx.db
       .query("projects")
       .withIndex("by_status_and_createdAt", (q) =>
-        q
-          .eq("status", "published")
-          .gt("createdAt", currentProject.createdAt),
+        q.eq("status", "published").gt("createdAt", currentProject.createdAt),
       )
       .order("asc")
       .first();
@@ -160,6 +161,20 @@ export const getProjectById = query({
       images: project.images,
       aboutProjectLayout: project.aboutProjectLayout,
     };
+  },
+});
+
+export const canShowOnHome = query({
+  args: { take: v.number() },
+  handler: async (ctx, args) => {
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_on_home_and_status", (q) =>
+        q.eq("showOnHome", true).eq("status", "published"),
+      )
+      .take(args.take);
+
+    return projects.length < args.take;
   },
 });
 

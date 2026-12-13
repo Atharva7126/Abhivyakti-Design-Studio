@@ -31,7 +31,7 @@ const Work = ({ projects, isLoading }: WorkProps) => {
             <LoadingProjectCardOnPublic count={3} />
           ) : projects.length > 0 ? (
             projects.map((project) => (
-              <div key={project.title} className="relative">
+              <div key={project.id} className="relative">
                 <ProjectCard
                   title={project.title}
                   image={project.coverImage!}

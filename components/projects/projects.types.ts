@@ -1,4 +1,4 @@
-import { Id } from '@/convex/_generated/dataModel';
+import { Id } from "@/convex/_generated/dataModel";
 
 export type ProjectStatus = "published" | "draft" | "unpublished";
 export type AboutProjectLayout = "horizontal" | "vertical";
@@ -92,7 +92,7 @@ export type ProjectEditDraft = {
 };
 
 export interface ProjectOnHome {
-  id: Id<"projects">
+  id: Id<"projects">;
   title: string;
   slug: string;
   category: string;
@@ -100,7 +100,7 @@ export interface ProjectOnHome {
   showOnHome: boolean | undefined;
   year: string;
   coverImage: string | null;
-  status: ProjectStatus
+  status: ProjectStatus;
 }
 
 export interface ProjectViewData {
@@ -110,6 +110,18 @@ export interface ProjectViewData {
   year: string;
   description: string;
   coverImage: string | null;
+  images: string[];
+  aboutProjectLayout: AboutProjectLayout;
+}
+export interface PortfolioProject {
+  id: Id<"projects">;
+  title: string;
+  slug: string;
+  category: string;
+  location: string;
+  year: string;
+  description: string;
+  coverImage: Id<"_storage">;
   images: string[];
   aboutProjectLayout: AboutProjectLayout;
 }
